@@ -466,3 +466,241 @@ main.container {
   }
 }
 
+/* =========================================
+   Top Movers & Anomalies Table
+   ========================================= */
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab-btn {
+  background: #f1f5f9;
+  color: var(--text-main);
+  border: 1px solid #cbd5e1;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-btn:hover {
+  background: #e2e8f0;
+}
+
+.tab-btn.active {
+  background: var(--primary-dark);
+  color: #ffffff;
+  border-color: var(--primary-dark);
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.movers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.movers-table th {
+  background: #f8fafc;
+  color: var(--primary-dark);
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.movers-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+
+.movers-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.movers-table tbody tr:hover {
+  background-color: var(--primary-light);
+}
+
+.species-link {
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-decoration: underline;
+}
+
+.num-col {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* =========================================
+   Effort Toggle, Overlay Select & Movers Table
+   ========================================= */
+.highlight-toggle {
+  background: var(--primary-light);
+  border: 1px solid #b7d7cb;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.overlay-select {
+  padding: 7px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1.5px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  background-color: #f8fafc;
+  color: var(--primary-dark);
+  cursor: pointer;
+}
+
+.overlay-select:focus {
+  outline: none;
+  border-color: var(--accent-teal);
+}
+
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab-btn {
+  background: #f1f5f9;
+  color: var(--text-main);
+  border: 1px solid #cbd5e1;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-btn:hover {
+  background: #e2e8f0;
+}
+
+.tab-btn.active {
+  background: var(--primary-dark);
+  color: #ffffff;
+  border-color: var(--primary-dark);
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.movers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.movers-table th {
+  background: #f8fafc;
+  color: var(--primary-dark);
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.movers-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+
+.movers-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.movers-table tbody tr:hover {
+  background-color: var(--primary-light);
+}
+
+.species-link {
+  font-weight: 700;
+  color: var(--accent-teal);
+  text-decoration: underline;
+}
+
+.num-col {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* =========================================
+   Species Spotlight Photo Card
+   ========================================= */
+.spotlight-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.spotlight-top-row .spotlight-header {
+  margin-bottom: 0;
+}
+
+.species-photo-card {
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  max-width: 240px;
+  text-align: right;
+  transition: transform 0.15s ease;
+}
+
+.species-photo-card.hidden {
+  display: none;
+}
+
+.species-photo-card img {
+  width: 224px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  display: block;
+  background: #f1f5f9;
+}
+
+.species-photo-card figcaption {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 5px;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.sci-name-subtitle {
+  font-weight: 400;
+  font-size: 0.72em;
+  color: var(--text-muted);
+  font-style: italic;
+}

@@ -3,182 +3,233 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Millis Christmas Bird Count | Historical Trends (1972–2025)</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Millis Christmas Bird Count (1972–2026) | Species & Effort Dashboard</title>
   <link rel="stylesheet" href="style.css" />
-  
-  <!-- Chart.js for interactive graphs -->
-  <script src="https://jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- PapaParse for clean CSV parsing -->
-  <script src="https://jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-
+  <script>
+    const cdns = [
+      'https://cdn.' + 'jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
+      'https://cdn.' + 'jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js'
+    ];
+    cdns.forEach(src => document.write('<script src="' + src + '"><\/script>'));
+  </script>
 </head>
 <body>
-
-  <!-- Header Banner -->
   <header class="hero-header">
     <div class="container">
-      <div class="badge">Audubon Christmas Bird Count • Millis, MA Circle</div>
-      <h1>Millis Christmas Bird Count</h1>
-      <p class="subtitle">50+ Years of Winter Bird Population Trends & Historical Analysis (1972–2025)</p>
-      
-      <!-- Circle-Wide Summary KPIs -->
-      <div class="kpi-grid" id="circle-kpis">
+      <div class="badge">Audubon Christmas Bird Count • Circle MAMI (Millis, MA)</div>
+      <h1>Millis CBC Historical Trends (1972–2026)</h1>
+      <p class="subtitle">53 counts of winter bird populations, volunteer effort, and count-day weather across the Millis circle</p>
+
+      <div class="kpi-grid">
         <div class="kpi-card">
           <span class="kpi-label">Counts Held</span>
-          <span class="kpi-value" id="kpi-years">52</span>
-          <span class="kpi-sub">1972–2025 (excl. '91–'92)</span>
+          <span class="kpi-value" id="kpi-years">53</span>
+          <span class="kpi-sub">1972 – 2026</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">All-Time Species</span>
+          <span class="kpi-label">Total Taxa Recorded</span>
           <span class="kpi-value" id="kpi-species">--</span>
-          <span class="kpi-sub">Distinct taxa recorded</span>
+          <span class="kpi-sub">Cumulative circle list</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Peak Diversity Year</span>
-          <span class="kpi-value" id="kpi-max-species">86</span>
-          <span class="kpi-sub">Recorded in 1987</span>
+          <span class="kpi-label">2026 Count Summary</span>
+          <span class="kpi-value" id="kpi-2026-birds">8,200</span>
+          <span class="kpi-sub" id="kpi-2026-sub">80 species • 50 participants</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Peak Total Birds</span>
-          <span class="kpi-value" id="kpi-max-birds">37,088</span>
-          <span class="kpi-sub">Recorded in 1985</span>
+          <span class="kpi-label">2026 Effort & Weather</span>
+          <span class="kpi-value" id="kpi-2026-effort">111.4 hrs</span>
+          <span class="kpi-sub" id="kpi-2026-temp">21.2°F – 42.8°F • 337.0 mi</span>
         </div>
       </div>
     </div>
   </header>
 
   <main class="container">
-
-    <!-- Species Control Panel -->
-    <section class="control-panel card">
+    <!-- Control Panel -->
+    <section class="card control-panel">
       <div class="control-row">
         <div class="search-group">
-          <label for="species-select">Explore a Species</label>
+          <label for="species-search">Explore a Species</label>
           <div class="select-wrapper">
-            <input type="text" id="species-search" placeholder="Type to filter species (e.g., Cardinal, Owl, Finch)..." autocomplete="off" />
+            <input type="text" id="species-search" placeholder="Type to filter (e.g., Fish Crow, Eagle)..." />
             <select id="species-select" aria-label="Select a bird species"></select>
           </div>
         </div>
 
         <div class="options-group">
+          <label class="toggle-label highlight-toggle">
+            <input type="checkbox" id="toggle-bph" />
+            <span>Normalize by Effort (Birds / Party-Hr)</span>
+          </label>
           <label class="toggle-label">
             <input type="checkbox" id="toggle-moving-avg" checked />
-            <span>Show 5-Year Moving Average</span>
+            <span>5-Year Moving Avg</span>
           </label>
           <label class="toggle-label">
             <input type="checkbox" id="toggle-chart-type" />
-            <span>Bar View (instead of Line)</span>
+            <span>Bar View</span>
           </label>
+          <select id="species-overlay-select" class="overlay-select" aria-label="Secondary chart overlay">
+            <option value="none">Overlay: None</option>
+            <option value="hours">Overlay: Total Party-Hours</option>
+            <option value="temp">Overlay: Min & Max Temp (°F)</option>
+          </select>
         </div>
       </div>
 
-      <!-- Quick-Pick Story Species -->
       <div class="quick-picks">
-        <span class="quick-label">Notable Millis Trends:</span>
-        <button type="button" class="pill-btn" data-species="Red-bellied Woodpecker">📈 Red-bellied Woodpecker</button>
-        <button type="button" class="pill-btn" data-species="Carolina Wren">📈 Carolina Wren</button>
-        <button type="button" class="pill-btn" data-species="Bald Eagle">🦅 Bald Eagle</button>
-        <button type="button" class="pill-btn" data-species="Wild Turkey">🦃 Wild Turkey</button>
-        <button type="button" class="pill-btn" data-species="Evening Grosbeak">📉 Evening Grosbeak</button>
-        <button type="button" class="pill-btn" data-species="Ring-necked Pheasant">📉 Ring-necked Pheasant</button>
-        <button type="button" class="pill-btn" data-species="Black-capped Chickadee">🌲 Black-capped Chickadee</button>
+        <span class="quick-label">2026 & Historical Stories:</span>
+        <button type="button" class="pill-btn" data-species="Fish Crow">Fish Crow (2026 Record)</button>
+        <button type="button" class="pill-btn" data-species="Red-bellied Woodpecker">Red-bellied Woodpecker</button>
+        <button type="button" class="pill-btn" data-species="Common Raven">Common Raven</button>
+        <button type="button" class="pill-btn" data-species="Pileated Woodpecker">Pileated Woodpecker</button>
+        <button type="button" class="pill-btn" data-species="Bald Eagle">Bald Eagle</button>
+        <button type="button" class="pill-btn" data-species="Eastern Bluebird">Eastern Bluebird</button>
+        <button type="button" class="pill-btn" data-species="Evening Grosbeak">Evening Grosbeak</button>
+        <button type="button" class="pill-btn" data-species="American Tree Sparrow">American Tree Sparrow</button>
       </div>
     </section>
 
-    <!-- Selected Species Spotlight Stats -->
+    <!-- Species Spotlight & Metrics -->
     <section class="species-spotlight">
-      <div class="spotlight-header">
-        <h2 id="selected-species-title">Loading species...</h2>
-        <span class="trend-badge" id="species-trend-badge">Calculating trend...</span>
+      <div class="spotlight-top-row">
+        <div class="spotlight-header">
+          <h2 id="selected-species-title">Loading species...</h2>
+          <span class="trend-badge" id="species-trend-badge">Analyzing...</span>
+        </div>
+
+        <figure id="species-photo-card" class="species-photo-card hidden">
+          <img id="species-photo-img" src="" alt="" loading="lazy" />
+          <figcaption id="species-photo-credit"></figcaption>
+        </figure>
       </div>
+
 
       <div class="stat-grid">
         <div class="stat-box accent-teal">
-          <span class="stat-title">All-Time High</span>
+          <span class="stat-title" id="stat-high-label">All-Time High</span>
           <span class="stat-number" id="stat-high">--</span>
           <span class="stat-detail" id="stat-high-year">--</span>
         </div>
         <div class="stat-box accent-amber">
-          <span class="stat-title">2025 Count</span>
+          <span class="stat-title" id="stat-latest-label">2026 Count</span>
           <span class="stat-number" id="stat-latest">--</span>
           <span class="stat-detail" id="stat-latest-diff">--</span>
         </div>
         <div class="stat-box accent-blue">
-          <span class="stat-title">52-Count Average</span>
+          <span class="stat-title" id="stat-avg-label">53-Count Mean</span>
           <span class="stat-number" id="stat-avg">--</span>
-          <span class="stat-detail" id="stat-median">Median: --</span>
+          <span class="stat-detail" id="stat-median">--</span>
         </div>
         <div class="stat-box accent-purple">
           <span class="stat-title">Frequency</span>
           <span class="stat-number" id="stat-freq">--</span>
-          <span class="stat-detail" id="stat-cw">Count Week only: 0 yrs</span>
+          <span class="stat-detail" id="stat-cw">--</span>
         </div>
       </div>
     </section>
 
-    <!-- Primary & Decade Charts -->
+    <!-- Charts Grid -->
     <section class="charts-grid">
-      <!-- Main Historical Line/Bar Chart -->
-      <div class="card chart-card full-width">
+      <div class="card full-width">
         <div class="card-header">
           <div>
-            <h3>Annual Count History (1972–2025)</h3>
-            <p class="card-desc">Raw individuals tallied per count year. Note: 1991 and 1992 were not recorded.</p>
+            <h3 id="history-chart-title">Historical Abundance (1972–2026)</h3>
+            <p class="card-desc" id="history-chart-desc">Annual count-day totals with optional effort normalization and weather/effort overlays</p>
           </div>
-          <div id="cw-legend-note" class="cw-note hidden">⭐ Star markers indicate Count Week (CW) sightings</div>
+          <div id="cw-legend-note" class="cw-note hidden">⭐ Gold stars mark Count Week (CW) detections</div>
         </div>
         <div class="canvas-container main-canvas">
           <canvas id="speciesHistoryChart"></canvas>
         </div>
       </div>
 
-      <!-- Decadal Breakdown Chart -->
-      <div class="card chart-card">
+      <div class="card">
         <div class="card-header">
-          <h3>Average Count by Decade</h3>
-          <p class="card-desc">Mean birds per count across each decade</p>
+          <div>
+            <h3 id="decade-chart-title">Decade-by-Decade Average</h3>
+            <p class="card-desc" id="decade-chart-desc">Mean birds per count across six decades</p>
+          </div>
         </div>
         <div class="canvas-container sub-canvas">
           <canvas id="decadeChart"></canvas>
         </div>
       </div>
 
-      <!-- Automated Narrative Analysis Box -->
-      <div class="card analysis-card">
+      <div class="card">
         <div class="card-header">
-          <h3>Automated Trend Summary</h3>
-          <p class="card-desc">Key statistical takeaways for this species</p>
+          <div>
+            <h3>Automated Trend & Field Context</h3>
+            <p class="card-desc">Statistical trajectory, effort insights, and Millis ecological notes</p>
+          </div>
         </div>
-        <div id="species-analysis-text" class="analysis-body">
-          <p>Select a species above to view its historical breakdown in the Millis circle.</p>
+        <div class="analysis-body" id="species-analysis-text"></div>
+      </div>
+
+      <!-- Circle-Wide Totals, Effort & Weather -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div>
+            <h3>Circle-Wide Totals, Effort & Weather (1972–2026)</h3>
+            <p class="card-desc">Compare total birds, species richness, party-hours, and count-day temperatures across 53 years</p>
+          </div>
+          <div class="circle-controls">
+            <select id="circle-metric-select" class="overlay-select" aria-label="Circle metric view">
+              <option value="totals">View: Total Birds & Species Richness</option>
+              <option value="bph">View: Overall Birds per Party-Hour & Party-Hours</option>
+              <option value="effort">View: Foot vs. Car Party-Hours & Participants</option>
+              <option value="weather">View: Min/Max Temp (°F) vs. Total Birds</option>
+            </select>
+          </div>
+        </div>
+        <div class="canvas-container main-canvas">
+          <canvas id="circleTotalsChart"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- Circle-Wide Overview Section -->
-    <section class="circle-overview card">
+    <!-- Notable Stories, Top Movers & Anomalies Section -->
+    <section class="movers-section card">
       <div class="card-header">
         <div>
-          <h3>Circle-Wide Totals & Species Richness (1972–2025)</h3>
-          <p class="card-desc">Comparing total individual birds counted (bars) against total distinct species found (line) each year.</p>
+          <h3>Notable Circle Shifts, 2026 Records & Historical Anomalies</h3>
+          <p class="card-desc">Click any species row to jump directly to its 53-year chart and effort-adjusted stats.</p>
+        </div>
+        <div class="filter-tabs" id="anomaly-tabs">
+          <button type="button" class="tab-btn active" data-filter="records2026">🏆 2026 Records & Ties</button>
+          <button type="button" class="tab-btn" data-filter="gainers">📈 Biggest Long-Term Gainers</button>
+          <button type="button" class="tab-btn" data-filter="decliners">📉 Steepest Declines</button>
+          <button type="button" class="tab-btn" data-filter="gaps">⚠️ Data Gaps & Splits</button>
         </div>
       </div>
-      <div class="canvas-container main-canvas">
-        <canvas id="circleTotalsChart"></canvas>
+
+      <div class="table-responsive">
+        <table class="movers-table">
+          <thead>
+            <tr>
+              <th>Species</th>
+              <th>2026 Count (BPH)</th>
+              <th>1972–89 Avg</th>
+              <th>2010–26 Avg</th>
+              <th>All-Time Peak</th>
+              <th>Ecological / Data Note</th>
+            </tr>
+          </thead>
+          <tbody id="movers-table-body"></tbody>
+        </table>
       </div>
     </section>
-
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>Millis Christmas Bird Count Historical Archive (1972–2025) • Data compiled from Audubon CBC records.</p>
+      <p>Millis, Massachusetts Christmas Bird Count (Circle MAMI) • Historical Data 1972–2026</p>
     </div>
   </footer>
 
+  <script src="birds_media.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
+
