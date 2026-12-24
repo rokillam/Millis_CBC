@@ -248,7 +248,7 @@ function updateSpeciesDashboard(speciesName) {
     btn.classList.toggle('active', btn.dataset.species === speciesName);
   });
 
-    const titleEl = document.getElementById('selected-species-title');
+  const titleEl = document.getElementById('selected-species-title');
   const sciName = typeof BIRD_MEDIA !== 'undefined' && BIRD_MEDIA[species.name]?.sci;
   titleEl.textContent = species.name;
   if (sciName) {
@@ -257,6 +257,9 @@ function updateSpeciesDashboard(speciesName) {
     em.textContent = ` (${sciName})`;
     titleEl.appendChild(em);
   }
+
+  updateSpeciesPhoto(species.name);
+
 
   const rawCounts = species.values.map((v) => (v.num !== null ? v.num : 0));
   const bphSeries = rawCounts.map((count, i) => {
