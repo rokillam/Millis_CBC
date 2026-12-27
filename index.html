@@ -46,8 +46,56 @@
   </header>
 
   <main class="container">
+        <!-- View Switcher -->
+    <div class="view-tabs" id="view-tabs">
+      <button type="button" class="view-tab-btn active" data-view="overview">Circle Overview</button>
+      <button type="button" class="view-tab-btn" data-view="explorer">Species Explorer</button>
+      <button type="button" class="view-tab-btn" data-view="groups">Species Groups</button>
+    </div>
+
+    <!-- Circle Overview Welcome Card (Shown on Homepage) -->
+    <section class="card overview-intro" id="overview-intro">
+      <div class="card-header">
+        <div>
+          <h3>2026 Count Highlights &amp; Circle Overview</h3>
+          <p class="card-desc">Explore 53 counts of circle-wide population trends below, or select any species to inspect its full history.</p>
+        </div>
+        <button type="button" class="pill-btn" id="jump-to-explorer-btn">Explore Individual Species &rarr;</button>
+      </div>
+      <div class="overview-summary-grid">
+                <div class="overview-note-box">
+          <strong>2026 Count Highlights</strong>
+          <p><strong>8,200 birds</strong> across <strong>80 species</strong> tallied by <strong>50 participants</strong> (111.4 party-hours), highlighted by a massive <strong>731 Fish Crow</strong> roost tally and <strong>181 Eastern Bluebirds</strong>.</p>
+        </div>
+
+        <div class="overview-note-box">
+          <strong>2026 All-Time Count-Day Records</strong>
+          <p>New circle highs set for <strong>Fish Crow (731)</strong>, <strong>Red-bellied Woodpecker (79)</strong>, <strong>Common Raven (20)</strong>, <strong>Pileated Woodpecker (13)</strong>, <strong>Common Loon (4)</strong>, and <strong>Yellow-bellied Sapsucker (3)</strong>.</p>
+        </div>
+      </div>
+    </section>
+    <!-- Circle-Wide Totals, Effort & Weather -->
+      <div class="card full-width" id="circle-wide-card">
+        <div class="card-header">
+          <div>
+            <h3>Circle-Wide Totals, Effort & Weather (1972–2026)</h3>
+            <p class="card-desc">Compare total birds, species richness, party-hours, and count-day temperatures across 53 years</p>
+          </div>
+          <div class="circle-controls">
+            <select id="circle-metric-select" class="overlay-select" aria-label="Circle metric view">
+              <option value="totals">View: Total Birds & Species Richness</option>
+              <option value="bph">View: Overall Birds per Party-Hour & Party-Hours</option>
+              <option value="effort">View: Foot vs. Car Party-Hours & Participants</option>
+              <option value="weather">View: Min/Max Temp (°F) vs. Total Birds</option>
+            </select>
+          </div>
+        </div>
+        <div class="canvas-container main-canvas">
+          <canvas id="circleTotalsChart"></canvas>
+        </div>
+      </div>
     <!-- Control Panel -->
-    <section class="card control-panel">
+    <section class="card control-panel" id="species-control-panel">
       <div class="control-row">
         <div class="search-group">
           <label for="species-search">Explore a Species</label>
@@ -92,7 +140,7 @@
     </section>
 
     <!-- Species Spotlight & Metrics -->
-        <section class="species-spotlight">
+    <section class="species-spotlight" id="species-spotlight-section">
       <div class="spotlight-top-row">
         <div class="spotlight-header">
           <h2 id="selected-species-title">Loading species...</h2>
@@ -131,7 +179,8 @@
     </section>
 
     <!-- Charts Grid -->
-    <section class="charts-grid">
+    
+    <section class="charts-grid" id="species-charts-section">
       <div class="card full-width">
         <div class="card-header">
           <div>
@@ -166,28 +215,64 @@
         </div>
         <div class="analysis-body" id="species-analysis-text"></div>
       </div>
+    </section>
 
-      <!-- Circle-Wide Totals, Effort & Weather -->
-      <div class="card full-width">
-        <div class="card-header">
-          <div>
-            <h3>Circle-Wide Totals, Effort & Weather (1972–2026)</h3>
-            <p class="card-desc">Compare total birds, species richness, party-hours, and count-day temperatures across 53 years</p>
+    
+        <!-- Species Groupings View -->
+    <section class="hidden" id="species-groups-section">
+      <div class="card control-panel">
+        <div class="control-row">
+          <div class="search-group">
+            <label for="group-select">Select Taxonomic Group / Guild</label>
+            <select id="group-select" aria-label="Select a species group"></select>
           </div>
-          <div class="circle-controls">
-            <select id="circle-metric-select" class="overlay-select" aria-label="Circle metric view">
-              <option value="totals">View: Total Birds & Species Richness</option>
-              <option value="bph">View: Overall Birds per Party-Hour & Party-Hours</option>
-              <option value="effort">View: Foot vs. Car Party-Hours & Participants</option>
-              <option value="weather">View: Min/Max Temp (°F) vs. Total Birds</option>
-            </select>
+          <div class="options-group">
+            <label class="toggle-label highlight-toggle">
+              <input type="checkbox" id="toggle-group-bph" />
+              <span>Normalize by Effort (Birds / Party-Hr)</span>
+            </label>
           </div>
         </div>
-        <div class="canvas-container main-canvas">
-          <canvas id="circleTotalsChart"></canvas>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card full-width">
+          <div class="card-header">
+            <div>
+              <h3 id="group-chart-title">Group Abundance Over Time (1972–2026)</h3>
+              <p class="card-desc" id="group-chart-desc">Combined annual count totals across all species in this group</p>
+            </div>
+          </div>
+          <div class="canvas-container main-canvas">
+            <canvas id="groupHistoryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card full-width">
+          <div class="card-header">
+            <div>
+              <h3 id="group-breakdown-title">Species in Group</h3>
+              <p class="card-desc">Click any species below to open its individual 53-year chart</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="movers-table">
+              <thead>
+                <tr>
+                  <th>Species</th>
+                  <th>2026 Count</th>
+                  <th>All-Time Peak</th>
+                  <th>Years Recorded</th>
+                  <th>53-Year Total</th>
+                </tr>
+              </thead>
+              <tbody id="group-species-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
+
 
     <!-- Notable Stories, Top Movers & Anomalies Section -->
     <section class="movers-section card">
@@ -197,10 +282,11 @@
           <p class="card-desc">Click any species row to jump directly to its 53-year chart and effort-adjusted stats.</p>
         </div>
         <div class="filter-tabs" id="anomaly-tabs">
-          <button type="button" class="tab-btn active" data-filter="records2026">🏆 2026 Records & Ties</button>
-          <button type="button" class="tab-btn" data-filter="gainers">📈 Biggest Long-Term Gainers</button>
-          <button type="button" class="tab-btn" data-filter="decliners">📉 Steepest Declines</button>
-          <button type="button" class="tab-btn" data-filter="gaps">⚠️ Data Gaps & Splits</button>
+          <button type="button" class="tab-btn active" data-filter="records2026">2026 Records & Ties</button>
+          <button type="button" class="tab-btn" data-filter="rarest">Rarest Birds (&le;3 Yrs &amp; CW)</button>
+          <button type="button" class="tab-btn" data-filter="gainers">Biggest Long-Term Gainers</button>
+          <button type="button" class="tab-btn" data-filter="decliners">Steepest Declines</button>
+          <button type="button" class="tab-btn" data-filter="gaps">Data Gaps & Splits</button>
         </div>
       </div>
 

@@ -776,6 +776,33 @@ function renderCircleTotalsChart() {
   });
 }
 
+function createEmptyThumb() {
+  const placeholder = document.createElement('div');
+  placeholder.className = 'table-bird-thumb-empty';
+  return placeholder;
+}
+
+function getFastThumbUrl(url) {
+  if (!url || !url.includes('upload.wikimedia.org')) return url || '';
+
+  const cleanUrl = url.split('?')[0];
+
+  // Case 1: Already a /thumb/ URL -> swap width to standard 250px step
+  if (cleanUrl.includes('/thumb/')) {
+    return cleanUrl.replace(/\/\d+px-([^/]+)$/, '/250px-$1');
+  }
+
+  // Case 2: Direct full-size URL -> convert to standard 250px /thumb/ URL
+  const match = cleanUrl.match(/^(https?:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/([0-9a-f]\/[0-9a-f]{2}\/([^/]+))$/i);
+  if (match) {
+    const [, base, pathWithFile, filename] = match;
+    const thumbFilename = /\.tiff?$/i.test(filename) ? `${filename}.jpg` : filename;
+    return `${base}/thumb/${pathWithFile}/250px-${thumbFilename}`;
+  }
+
+  return url;
+}
+
 function renderMoversTable(filterType) {
   const tbody = document.getElementById('movers-table-body');
   if (!tbody) return;
@@ -800,6 +827,12 @@ function renderMoversTable(filterType) {
           gapYears.push(years.at(i));
         }
       }
+      const countYears = new Array();
+      const cwYears = new Array();
+      s.values.forEach((v, idx) => {
+        if (v.num !== null && v.num > 0) countYears.push(years.at(idx));
+        else if (v.isCW) cwYears.push(years.at(idx));
+      });
 
       return {
         name: s.name,
@@ -810,11 +843,17 @@ function renderMoversTable(filterType) {
         modernBPH,
         diffBPH: modernBPH - earlyBPH,
         maxVal,
-        peakLabel: `${maxVal.toLocaleString()} (${peakYears.at(-1)})`,
+        totalDetections: countYears.length + cwYears.length,
+        rareYearsLabel: [
+          ...countYears.map((y) => `${y}`),
+          ...cwYears.map((y) => `${y} (CW)`)
+        ].sort().join(', '),
+        peakLabel: maxVal > 0 ? `${maxVal.toLocaleString()} (${peakYears.at(-1)})` : 'CW only',
         isNewRecord2026: count2026 > 0 && count2026 > priorMax,
         isTiedRecord2026: count2026 > 0 && count2026 === priorMax,
         gapYears,
         note: SPECIES_NOTES[s.name] || ''
+        
       };
     });
 
@@ -837,36 +876,108 @@ function renderMoversTable(filterType) {
     rows = analyzed.filter(
       (d) => d.gapYears.length > 0 || d.name.includes('Slate-colored') || d.name.includes('Myrtle')
     );
+  } else if (filterType === 'rarest') {
+    rows = analyzed
+      .filter((r) => r.totalDetections > 0 && r.totalDetections <= 3 && !r.name.includes('/'))
+      .sort((a, b) => {
+        // 1. Fewest years detected first (1 yr -> 2 yrs -> 3 yrs)
+        if (a.totalDetections !== b.totalDetections) {
+          return a.totalDetections - b.totalDetections;
+        }
+        // 2. Count Week-only records (peakCount === 0) before counted birds, then lowest all-time peak first
+        const peakA = a.peakCount || 0;
+        const peakB = b.peakCount || 0;
+        if (peakA !== peakB) {
+          return peakA - peakB;
+        }
+        // 3. Tie-breaker: alphabetical by species name
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+  const theadRow = tbody.closest("table")?.querySelector("thead tr");
+  if (theadRow) {
+    theadRow.innerHTML = filterType === "rarest"
+      ? `<th class="thumb-col">Photo</th>
+         <th>Species</th>
+         <th class="num-col">Detections</th>
+         <th class="num-col">Years Seen</th>
+         <th class="num-col">All-Time Peak</th>
+         <th>Recorded Years &amp; Context</th>`
+      : `<th>Species</th>
+         <th class="num-col">2026 Count (BPH)</th>
+         <th class="num-col">1972–89 Avg</th>
+         <th class="num-col">2010–26 Avg</th>
+         <th class="num-col">All-Time Peak</th>
+         <th>Ecological / Data Note</th>`;
   }
+
+
+
 
   tbody.innerHTML = '';
   rows.forEach((r) => {
     let badgeText = '';
-    if (r.isNewRecord2026) badgeText = '🏆 NEW RECORD — ';
-    else if (r.isTiedRecord2026) badgeText = '🥈 Tied Record — ';
+    if (r.isNewRecord2026) badgeText = 'NEW RECORD — ';
+    else if (r.isTiedRecord2026) badgeText = 'Tied Record — ';
 
-    const fallbackNote =
-      r.gapYears.length > 0
-        ? `Blank/0 recorded in ${r.gapYears.join(', ')} despite high counts in adjacent years.`
-        : 'Effort-adjusted shift between 1972–89 and 2010–26.';
+        const fallbackNote =
+      filterType === 'rarest'
+        ? `${r.totalDetections === 1 ? 'Single-year circle record' : `${r.totalDetections} circle years`}: ${r.rareYearsLabel}`
+        : r.gapYears.length > 0
+          ? `Blank/0 recorded in ${r.gapYears.join(', ')} despite high counts in adjacent years.`
+          : 'Effort-adjusted shift between 1972–89 and 2010–26.';
 
     const col2026 = r.isCW2026 ? 'CW' : `${r.count2026.toLocaleString()} (${r.bph2026.toFixed(2)})`;
 
     const tr = document.createElement('tr');
     tr.addEventListener('click', () => jumpToSpecies(r.name));
 
-    const cells = new Array(
-      { text: r.name, className: 'species-link', isSpan: true },
-      { text: col2026, className: 'num-col' },
-      { text: `${r.earlyBPH.toFixed(2)} /hr`, className: 'num-col' },
-      { text: `${r.modernBPH.toFixed(2)} /hr`, className: 'num-col' },
-      { text: r.peakLabel, className: 'num-col' },
-      { badge: badgeText, text: r.note || fallbackNote, hasBadge: true }
-    );
+    const allDetYears = r.rareYearsLabel.split(', ');
+    const spanLabel = allDetYears.length === 1
+      ? allDetYears[0]
+      : `${allDetYears[0]} / ${allDetYears[allDetYears.length - 1]}`;
+
+    const mediaInfo = (typeof BIRD_MEDIA !== 'undefined' && BIRD_MEDIA[r.name]) || {};
+    const thumbUrl = mediaInfo.img && mediaInfo.img.trim() !== ''
+      ? getFastThumbUrl(mediaInfo.img.trim())
+      : '';
+      
+    const cells = filterType === 'rarest'
+      ? new Array(
+          { img: thumbUrl, alt: r.name, isImg: true },
+          { text: r.name, className: 'species-link', isSpan: true },
+          { text: `${r.totalDetections} ${r.totalDetections === 1 ? 'yr' : 'yrs'}`, className: 'num-col' },
+          { text: spanLabel, className: 'num-col' },
+          { text: r.peakLabel, className: 'num-col' },
+          { badge: badgeText, text: r.note || `Recorded in: ${r.rareYearsLabel}`, hasBadge: true }
+        )
+      : new Array(
+          { text: r.name, className: 'species-link', isSpan: true },
+          { text: col2026, className: 'num-col' },
+          { text: `${r.earlyBPH.toFixed(2)} /hr`, className: 'num-col' },
+          { text: `${r.modernBPH.toFixed(2)} /hr`, className: 'num-col' },
+          { text: r.peakLabel, className: 'num-col' },
+          { badge: badgeText, text: r.note || fallbackNote, hasBadge: true }
+        );
+
 
     cells.forEach((c) => {
       const td = document.createElement('td');
-      if (c.isSpan) {
+      if (c.isImg) {
+        td.className = 'thumb-col';
+        if (c.img) {
+          const img = document.createElement('img');
+          img.src = c.img;
+          img.alt = c.alt;
+          img.className = 'table-bird-thumb';
+          img.loading = 'lazy';
+          img.onerror = () => { img.replaceWith(createEmptyThumb()); };
+          td.appendChild(img);
+        } else {
+          td.appendChild(createEmptyThumb());
+        }
+      } else if (c.isSpan) {
         const span = document.createElement('span');
         span.className = c.className;
         span.textContent = c.text;
@@ -890,6 +1001,7 @@ function renderMoversTable(filterType) {
 }
 
 function jumpToSpecies(name) {
+  setDashboardView('explorer');
   speciesSearch.value = '';
   populateSpeciesDropdown(speciesList);
   speciesSelect.value = name;
@@ -955,4 +1067,311 @@ function updateSpeciesPhoto(speciesName) {
     credit.textContent = '';
     card.classList.add('hidden');
   }
+    appendDeepEcologicalInsights(speciesName);
+
 }
+
+// =========================================================
+// Circle Overview (Homepage) vs. Species Explorer Toggle
+// =========================================================
+function setDashboardView(view) {
+  const isOverview = view === "overview";
+  const isExplorer = view === "explorer";
+  const isGroups = view === "groups";
+
+  const overviewIntro = document.getElementById("overview-intro");
+  const circleWideCard = document.getElementById("circle-wide-card");
+  const controlPanel = document.getElementById("species-control-panel");
+  const spotlight = document.getElementById("species-spotlight-section");
+  const chartsSection = document.getElementById("species-charts-section");
+  const groupsSection = document.getElementById("species-groups-section");
+
+  if (overviewIntro) overviewIntro.classList.toggle("hidden", !isOverview);
+  if (circleWideCard) circleWideCard.classList.toggle("hidden", !isOverview);
+  if (controlPanel) controlPanel.classList.toggle("hidden", !isExplorer);
+  if (spotlight) spotlight.classList.toggle("hidden", !isExplorer);
+  if (chartsSection) chartsSection.classList.toggle("hidden", !isExplorer);
+  if (groupsSection) groupsSection.classList.toggle("hidden", !isGroups);
+
+  document.querySelectorAll(".view-tab-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+
+  if (isGroups) {
+    initGroupsView();
+  }
+  if (!isOverview) {
+    window.dispatchEvent(new Event("resize"));
+  }
+    if (isExplorer) {
+    const selectEl = document.getElementById("species-select");
+    if (selectEl && selectEl.value) {
+      appendDeepEcologicalInsights(selectEl.value);
+    }
+  }
+
+}
+
+
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  setDashboardView("overview");
+
+  document.querySelectorAll(".view-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setDashboardView(btn.dataset.view));
+  });
+
+  const jumpBtn = document.getElementById("jump-to-explorer-btn");
+  if (jumpBtn) {
+    jumpBtn.addEventListener("click", () => setDashboardView("explorer"));
+  }
+
+  document.querySelectorAll(".pill-btn[data-species]").forEach((btn) => {
+    btn.addEventListener("click", () => setDashboardView("explorer"));
+  });
+
+  const speciesDropdown = document.getElementById("species-select");
+  if (speciesDropdown) {
+    speciesDropdown.addEventListener("change", () => setDashboardView("explorer"));
+  }
+
+  const moversBody = document.getElementById("movers-table-body");
+  if (moversBody) {
+    moversBody.addEventListener("click", (e) => {
+      if (e.target.closest("tr")) setDashboardView("explorer");
+    });
+  }
+});
+
+
+// =========================================================
+// Species Groupings (Guilds) Engine
+// =========================================================
+let groupChartInstance = null;
+let groupsInitialized = false;
+
+function getSpeciesGuild(name) {
+  const n = name.toLowerCase();
+  if (/goose|swan|duck|mallard|wigeon|gadwall|pintail|teal|shoveler|canvasback|redhead|scaup|scoter|bufflehead|goldeneye|merganser/.test(n)) return "Waterfowl";
+  if (/bobwhite|turkey|grouse|pheasant|pigeon|dove/.test(n)) return "Gamebirds & Pigeons";
+  if (/rail|sora|gallinule|coot|killdeer|woodcock|snipe|gull/.test(n)) return "Rails, Shorebirds & Gulls";
+  if (/grebe|loon|cormorant|heron/.test(n)) return "Waterbirds & Herons";
+  if (/vulture|osprey|hawk|harrier|eagle|goshawk|kestrel|merlin|falcon/.test(n)) return "Hawks, Vultures & Falcons";
+  if (/owl/.test(n)) return "Owls";
+  if (/kingfisher|sapsucker|woodpecker|flicker/.test(n)) return "Woodpeckers & Kingfishers";
+  if (/parakeet|phoebe|shrike/.test(n)) return "Flycatchers, Shrikes & Allies";
+  if (/jay|crow|raven/.test(n)) return "Corvids (Jays, Crows & Ravens)";
+  if (/chickadee|titmouse|nuthatch|creeper/.test(n)) return "Chickadees, Nuthatches & Creepers";
+  if (/lark|kinglet|wren/.test(n)) return "Larks, Kinglets & Wrens";
+  if (/starling|catbird|mockingbird|bluebird|thrush|robin|waxwing/.test(n)) return "Starlings, Mimids & Thrushes";
+  if (/house sparrow|pipit|grosbeak|finch|redpoll|crossbill|siskin|goldfinch/.test(n)) return "Finches & Allies";
+  if (/bunting|sparrow|junco|towhee/.test(n)) return "Sparrows & Towhees";
+  if (/meadowlark|oriole|blackbird|cowbird|grackle/.test(n)) return "Blackbirds & Orioles";
+  if (/warbler|yellowthroat|tanager|cardinal|dickcissel/.test(n)) return "Warblers, Cardinals & Tanagers";
+  return "Other Taxa";
+}
+
+function initGroupsView() {
+  const groupSelect = document.getElementById("group-select");
+  if (!groupSelect || !Array.isArray(speciesList) || speciesList.length === 0) return;
+
+  if (!groupsInitialized) {
+    const validSpecies = speciesList.filter((s) => s.hasAnyRecord && !s.name.toLowerCase().includes("sp."));
+    const guilds = [...new Set(validSpecies.map((s) => getSpeciesGuild(s.name)))];
+
+    groupSelect.innerHTML = "";
+    guilds.forEach((g) => {
+      const opt = document.createElement("option");
+      opt.value = g;
+      opt.textContent = g;
+      groupSelect.appendChild(opt);
+    });
+
+    groupSelect.addEventListener("change", renderGroupView);
+    const bphToggle = document.getElementById("toggle-group-bph");
+    if (bphToggle) bphToggle.addEventListener("change", renderGroupView);
+    groupsInitialized = true;
+  }
+  renderGroupView();
+}
+
+function renderGroupView() {
+  const groupSelect = document.getElementById("group-select");
+  const tbody = document.getElementById("group-species-tbody");
+  const canvas = document.getElementById("groupHistoryChart");
+  if (!groupSelect || !tbody || !canvas) return;
+
+  const chosenGuild = groupSelect.value;
+  const useBPH = document.getElementById("toggle-group-bph")?.checked || false;
+  const members = speciesList.filter(
+    (s) => s.hasAnyRecord && !s.name.toLowerCase().includes("sp.") && getSpeciesGuild(s.name) === chosenGuild
+  );
+
+  document.getElementById("group-chart-title").textContent =
+    `${chosenGuild} — ${useBPH ? "Birds per Party-Hour" : "Total Birds"} (1972–2026)`;
+  document.getElementById("group-breakdown-title").textContent =
+    `${chosenGuild} (${members.length} Species Recorded)`;
+
+  const totalsPerYear = years.map((_, yIdx) => {
+    const sum = members.reduce((acc, s) => acc + (s.values[yIdx]?.num || 0), 0);
+    if (!useBPH) return sum;
+    const hrs = metaRows.totalHours.at(yIdx);
+    return hrs && hrs > 0 ? +(sum / hrs).toFixed(2) : 0;
+  });
+
+  if (groupChartInstance) groupChartInstance.destroy();
+  groupChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels: years,
+      datasets: [{
+        label: useBPH ? `${chosenGuild} (Birds/Party-Hr)` : `${chosenGuild} (Total Count)`,
+        data: totalsPerYear,
+        borderColor: "#0f766e",
+        backgroundColor: "rgba(15, 118, 110, 0.14)",
+        fill: true,
+        tension: 0.22,
+        pointRadius: 3
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  tbody.innerHTML = "";
+  const lastIdx = years.length - 1;
+  [...members]
+    .sort((a, b) => b.values.reduce((x, y) => x + (y.num || 0), 0) - a.values.reduce((x, y) => x + (y.num || 0), 0))
+    .forEach((s) => {
+      const counts = s.values.map((v) => v.num || 0);
+      const sumAll = counts.reduce((a, b) => a + b, 0);
+      const maxVal = Math.max(...counts);
+      const maxYear = maxVal > 0 ? years[counts.lastIndexOf(maxVal)] : null;
+      const yrsPresent = counts.filter((c) => c > 0).length;
+      const latestVal = s.values[lastIdx]?.isCW ? "CW" : (s.values[lastIdx]?.num ?? 0);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><span class="species-link">${s.name}</span></td>
+        <td class="num-col">${latestVal}</td>
+        <td class="num-col">${maxVal > 0 ? `${maxVal.toLocaleString()} (${maxYear})` : "CW only"}</td>
+        <td class="num-col">${yrsPresent} / ${years.length}</td>
+        <td class="num-col">${sumAll.toLocaleString()}</td>
+      `;
+      tr.addEventListener("click", () => jumpToSpecies(s.name));
+      tbody.appendChild(tr);
+    });
+}
+
+// =========================================================
+// Deeper Automated Analysis (Slope, Streaks & Weather)
+// =========================================================
+function computeTrendSlope(vals) {
+  const pts = vals.map((v, i) => ({ x: i, y: v })).filter((p) => p.y !== null && !Number.isNaN(p.y));
+  if (pts.length < 10) return 0;
+  const n = pts.length;
+  const sumX = pts.reduce((a, p) => a + p.x, 0);
+  const sumY = pts.reduce((a, p) => a + p.y, 0);
+  const sumXY = pts.reduce((a, p) => a + p.x * p.y, 0);
+  const sumXX = pts.reduce((a, p) => a + p.x * p.x, 0);
+  const denom = n * sumXX - sumX * sumX;
+  return denom === 0 ? 0 : (n * sumXY - sumX * sumY) / denom;
+}
+
+function appendDeepEcologicalInsights(speciesName) {
+  const box = document.getElementById("species-analysis-text");
+  if (!box || !Array.isArray(speciesList)) return;
+
+  const sp = speciesList.find((s) => s.name === speciesName);
+  if (!sp) return;
+
+  const oldExtra = document.getElementById("deep-analysis-extra");
+  if (oldExtra) oldExtra.remove();
+
+  const useBPH = document.getElementById("toggle-bph")?.checked || false;
+  const counts = sp.values.map((v) => (v.num !== null ? v.num : 0));
+  const series = counts.map((c, i) => {
+    if (!useBPH) return c;
+    const hrs = metaRows.totalHours.at(i);
+    return hrs && hrs > 0 ? +(c / hrs).toFixed(3) : null;
+  });
+
+  const insights = [];
+
+  // 1. Linear Trend Slope per Decade
+  const slopePerDecade = computeTrendSlope(series) * 10;
+  const unit = useBPH ? "birds/party-hr" : "birds";
+  const sign = slopePerDecade >= 0 ? "+" : "";
+  insights.push(`<strong>Linear Trajectory:</strong> Changing by <strong>${sign}${slopePerDecade.toFixed(2)} ${unit}</strong> per decade across ${years.length} counts.`);
+
+  // 2. Active Consecutive Streak or Absence Span
+  let currentStreak = 0;
+  for (let i = counts.length - 1; i >= 0; i--) {
+    if (counts[i] > 0) currentStreak++;
+    else break;
+  }
+  if (currentStreak >= 5) {
+    insights.push(`<strong>Active Streak:</strong> Recorded on count day for <strong>${currentStreak} consecutive counts</strong> (since ${years[years.length - currentStreak]}).`);
+  } else if (currentStreak === 0) {
+    let lastSeenIdx = -1;
+    for (let i = counts.length - 1; i >= 0; i--) {
+      if (counts[i] > 0) { lastSeenIdx = i; break; }
+    }
+    if (lastSeenIdx !== -1) {
+      const gap = years.length - 1 - lastSeenIdx;
+      insights.push(`<strong>Recent Absence:</strong> Last recorded on count day in <strong>${years[lastSeenIdx]}</strong> (${gap} count${gap === 1 ? "" : "s"} ago).`);
+    }
+  }
+
+  // 3. Temperature Sensitivity (Mild >= 40F vs Freezing <= 30F)
+  const mildCounts = [];
+  const freezingCounts = [];
+  counts.forEach((c, i) => {
+    const maxT = metaRows.maxTemp.at(i);
+    if (maxT !== null && !Number.isNaN(maxT) && c > 0) {
+      if (maxT >= 40) mildCounts.push(c);
+      else if (maxT <= 30) freezingCounts.push(c);
+    }
+  });
+  if (mildCounts.length >= 3 && freezingCounts.length >= 3) {
+    const mildAvg = mildCounts.reduce((a, b) => a + b, 0) / mildCounts.length;
+    const freezeAvg = freezingCounts.reduce((a, b) => a + b, 0) / freezingCounts.length;
+    insights.push(`<strong>Weather Sensitivity:</strong> Averages <strong>${mildAvg.toFixed(1)}</strong> on mild count days (&ge;40&deg;F) vs. <strong>${freezeAvg.toFixed(1)}</strong> on freezing days (&le;30&deg;F).`);
+  }
+
+  if (insights.length > 0) {
+    const extraDiv = document.createElement("div");
+    extraDiv.id = "deep-analysis-extra";
+    extraDiv.style.marginTop = "10px";
+    extraDiv.style.paddingTop = "10px";
+    extraDiv.style.borderTop = "1px solid #e2e8f0";
+    extraDiv.innerHTML = insights.map((line) => `<p style="margin: 6px 0;">${line}</p>`).join("");
+    box.appendChild(extraDiv);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const selectEl = document.getElementById("species-select");
+  const bphEl = document.getElementById("toggle-bph");
+  if (selectEl) {
+    selectEl.addEventListener("change", () => appendDeepEcologicalInsights(selectEl.value));
+  }
+  if (bphEl) {
+    bphEl.addEventListener("change", () => {
+      if (selectEl) appendDeepEcologicalInsights(selectEl.value);
+    });
+  }
+  document.querySelectorAll(".pill-btn[data-species]").forEach((btn) => {
+    btn.addEventListener("click", () => appendDeepEcologicalInsights(btn.dataset.species));
+  });
+  const moversBody = document.getElementById("movers-table-body");
+  if (moversBody) {
+    moversBody.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr");
+      if (tr) {
+        const spName = tr.querySelector(".species-link")?.textContent;
+        if (spName) appendDeepEcologicalInsights(spName);
+      }
+    });
+  }
+});

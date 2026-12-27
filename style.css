@@ -704,3 +704,111 @@ main.container {
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* Circle Overview vs Species Explorer View Tabs */
+.view-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.view-tab-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.view-tab-btn:hover {
+  background: #f1f5f9;
+}
+
+.view-tab-btn.active {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.overview-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.overview-note-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0f766e;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.overview-note-box strong {
+  display: inline;
+  color: #0f172a;
+}
+
+.overview-note-box > strong:first-child {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.overview-note-box p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #334155;
+}
+/* Styled Taxonomic Group Selector */
+#group-select {
+  width: 100%;
+  max-width: 380px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#group-select:hover {
+  border-color: #94a3b8;
+}
+
+#group-select:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+}
+
+/* Rarest Birds Table Thumbnails */
+.thumb-col {
+  width: 64px;
+  padding: 6px 10px;
+}
+
+.table-bird-thumb {
+  width: 52px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  display: block;
+}
+
+.table-bird-thumb-empty {
+  width: 52px;
+  height: 40px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px dashed #cbd5e1;
+}
